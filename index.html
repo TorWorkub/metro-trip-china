@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="ค้นหาที่เที่ยว ที่พัก และร้านอาหาร พร้อมวางเส้นทางรถไฟใต้ดินสำหรับเที่ยวจีน">
+  <title>Metro Trip China</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./vendor/leaflet.css">
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="./styles.css?v=11">
+  <script defer src="./vendor/leaflet.js"></script>
+  <script type="module" src="./app.js?v=11"></script>
+</head>
+<body data-view="route">
+  <header class="masthead">
+    <div class="identity">
+      <span class="brand-icon" data-icon="train" aria-hidden="true"></span>
+      <h1 class="wordmark">Metro Trip <span>China</span></h1>
+    </div>
+    <div class="masthead-actions">
+      <a id="offline-download" class="offline-download" href="./metro-trip-offline.html" download>
+        <span data-icon="download" aria-hidden="true"></span><span data-t="offlineDownload">ออฟไลน์</span>
+      </a>
+      <span id="offline-flag" class="offline-flag" data-t="offlineFile" hidden>ไฟล์ออฟไลน์</span>
+      <div class="language-toggle" role="group" aria-label="Language">
+        <button type="button" data-language="th" lang="th" aria-label="ภาษาไทย" aria-pressed="true">ไทย</button>
+        <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="planner" aria-label="วางแผนการเดินทาง">
+      <div class="planner-inner">
+        <div class="planner-heading">
+          <div id="city-picker" class="city-picker" role="group" aria-label="เมือง"></div>
+        </div>
+        <nav class="planner-tabs" id="planner-tabs" aria-label="มุมมอง">
+          <button type="button" data-view-target="route" aria-pressed="true" aria-controls="route-panel">
+            <span data-icon="route" aria-hidden="true"></span><span data-t="route">เส้นทาง</span>
+          </button>
+          <button type="button" data-view-target="explore" aria-pressed="false" aria-controls="explore-panel">
+            <span data-icon="compass" aria-hidden="true"></span><span data-t="explore">สำรวจ</span>
+          </button>
+          <button type="button" data-view-target="saved" aria-pressed="false" aria-controls="saved-panel">
+            <span data-icon="bookmark" aria-hidden="true"></span><span data-t="pinsTab">บันทึก</span>
+          </button>
+        </nav>
+
+        <section id="route-panel" aria-labelledby="planner-title">
+          <header class="view-heading">
+            <h2 id="planner-title" data-t="heading">วางเส้นทางรถไฟใต้ดิน</h2>
+          </header>
+          <form id="route-form">
+            <div class="fields">
+              <div class="place-field" data-field="from">
+                <span class="endpoint-symbol origin-symbol" aria-hidden="true">A</span>
+                <div class="place-input">
+                  <label for="start" data-t="from">ต้นทาง</label>
+                  <input id="start" name="start" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="from-options">
+                  <button type="button" class="chinese-name" data-name-copy="from" hidden><span lang="zh-Hans"></span><span data-icon="copy" aria-hidden="true"></span></button>
+                </div>
+                <button class="icon-button pin-button" type="button" data-pin="from" aria-haspopup="dialog" hidden>
+                  <span data-icon="bookmark" aria-hidden="true"></span>
+                </button>
+                <div class="suggestions" id="from-options" role="listbox" hidden></div>
+              </div>
+              <div class="place-field" data-field="to">
+                <span class="endpoint-symbol destination-symbol" aria-hidden="true">B</span>
+                <div class="place-input">
+                  <label for="destination" data-t="to">ปลายทาง</label>
+                  <input id="destination" name="destination" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="to-options">
+                  <button type="button" class="chinese-name" data-name-copy="to" hidden><span lang="zh-Hans"></span><span data-icon="copy" aria-hidden="true"></span></button>
+                </div>
+                <button class="icon-button pin-button" type="button" data-pin="to" aria-haspopup="dialog" hidden>
+                  <span data-icon="bookmark" aria-hidden="true"></span>
+                </button>
+                <div class="suggestions" id="to-options" role="listbox" hidden></div>
+              </div>
+              <button class="icon-button swap-button" id="swap" type="button"><span data-icon="swap" aria-hidden="true"></span></button>
+            </div>
+            <div class="planner-actions">
+              <button class="primary-button" type="submit"><span data-icon="route" aria-hidden="true"></span><span data-t="find">หาเส้นทาง</span></button>
+              <button class="text-button amap-import-trigger" type="button" data-amap-import aria-haspopup="dialog"><span data-icon="link" aria-hidden="true"></span><span data-t="amapImport">วางลิงก์ Amap</span></button>
+            </div>
+          </form>
+
+          <section id="route-status" class="route-status" role="status" aria-live="polite"></section>
+          <section id="route-result" class="route-result" aria-label="เส้นทาง" tabindex="-1"></section>
+        </section>
+        <div id="search-announcement" class="visually-hidden" aria-live="polite"></div>
+        <section id="explore-panel" aria-labelledby="explore-title">
+          <div class="explore-heading">
+            <h2 id="explore-title">สำรวจหนานจิง</h2>
+          </div>
+          <label class="explore-search" for="explore-search">
+            <span data-icon="search" aria-hidden="true"></span>
+            <span class="visually-hidden" data-t="exploreSearch">ค้นหาสถานที่แนะนำ</span>
+            <input id="explore-search" type="search" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="explore-filters" id="explore-filters" role="group"></div>
+          <p id="explore-count" class="explore-count" role="status"></p>
+          <p id="place-feedback" class="place-feedback" role="status"></p>
+          <div class="explore-search-actions" id="explore-search-actions" hidden>
+            <button type="button" class="text-button" id="explore-online" data-t="searchOnline" hidden>ค้นออนไลน์เพิ่ม</button>
+            <a class="text-button" id="explore-amap" target="_blank" rel="noopener" data-t="searchAmap" hidden>ค้นชื่อนี้ใน Amap</a>
+            <div id="explore-other-cities"></div>
+          </div>
+          <ul id="explore-list" class="explore-list"></ul>
+          <button class="text-button explore-more" type="button" id="explore-more" data-t="showMorePlaces" hidden>ดูสถานที่เพิ่ม</button>
+        </section>
+        <section id="saved-panel" class="saved-panel" aria-labelledby="saved-heading">
+          <header class="view-heading saved-heading">
+            <h2 id="saved-heading"><span data-t="saved">สถานที่ที่บันทึก</span> <span id="saved-count" class="saved-count">0</span></h2>
+          </header>
+          <div class="saved-toolbar">
+            <label for="saved-filter" data-t="lists">รายการ</label>
+            <div class="saved-filter">
+              <select id="saved-filter"></select>
+              <button class="text-button" id="create-list" type="button" aria-haspopup="dialog" data-t="createList">สร้างรายการ</button>
+            </div>
+            <button class="text-button" id="view-saved-map" type="button" data-t="showSaved">ดูหมุดบนแผนที่</button>
+          </div>
+          <p id="saved-status" class="saved-status" role="status"></p>
+          <ul id="saved-list"></ul>
+          <div class="saved-transfer">
+            <button class="text-button" type="button" id="export-saved" data-t="exportSaved">ดาวน์โหลดรายการ</button>
+            <button class="text-button" type="button" id="trigger-import" data-t="importSaved">นำเข้ารายการ</button>
+            <input type="file" id="import-saved" accept=".json,application/json" hidden>
+          </div>
+        </section>
+      </div>
+      <footer class="sources">
+        <a id="offline-guide" href="./metro-trip-guide.pdf" download data-t="guideDownload">PDF เส้นทางตัวอย่าง</a>
+        <a href="https://github.com/hanyuchengatdelft/east-asian-metro-dataset" target="_blank" rel="noopener">East Asian Metro Dataset · Cheng, Verma &amp; Cats</a>
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+        <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>
+      </footer>
+    </aside>
+
+    <section class="map-frame" id="map-section" aria-label="แผนที่">
+      <div id="map" class="map"></div>
+      <div class="map-heading"><span data-icon="train" aria-hidden="true"></span><span id="map-city"></span></div>
+      <p id="map-note" class="map-note" data-t="schematic" hidden>แสดงเฉพาะโครงข่ายรถไฟใต้ดิน</p>
+      <div class="map-controls">
+        <button class="icon-button map-button" id="fit-map" type="button"><span data-icon="focus" aria-hidden="true"></span></button>
+        <div class="zoom-buttons">
+          <button class="icon-button map-button" id="zoom-in" type="button"><span data-icon="plus" aria-hidden="true"></span></button>
+          <button class="icon-button map-button" id="zoom-out" type="button"><span data-icon="minus" aria-hidden="true"></span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-dock" id="mobile-dock" aria-label="มุมมอง">
+    <button type="button" data-view-target="route" aria-pressed="true" aria-controls="route-panel">
+      <span data-icon="route" aria-hidden="true"></span><span data-t="route">เส้นทาง</span>
+    </button>
+    <button type="button" data-view-target="explore" aria-pressed="false" aria-controls="explore-panel">
+      <span data-icon="compass" aria-hidden="true"></span><span data-t="explore">สำรวจ</span>
+    </button>
+    <button type="button" data-view-target="map" aria-pressed="false" aria-controls="map-section">
+      <span data-icon="map" aria-hidden="true"></span><span data-t="map">แผนที่</span>
+    </button>
+    <button type="button" data-view-target="saved" aria-pressed="false" aria-controls="saved-panel">
+      <span class="dock-icon" data-icon="bookmark" aria-hidden="true"></span><span data-t="pinsTab">บันทึก</span>
+    </button>
+  </nav>
+
+  <dialog id="amap-import-dialog" class="save-dialog amap-import-dialog" aria-labelledby="amap-import-heading">
+    <h2 id="amap-import-heading" data-t="amapImport">วางลิงก์ Amap</h2>
+    <form id="amap-import-form">
+      <label class="visually-hidden" for="amap-import-url" data-t="amapLinkLabel">ลิงก์สถานที่จาก Amap</label>
+      <textarea id="amap-import-url" rows="3" maxlength="2400" spellcheck="false" autocomplete="off" required></textarea>
+      <div class="amap-import-controls">
+        <button class="text-button" type="button" id="close-amap-import" data-t="cancel">ยกเลิก</button>
+        <button class="primary-button" type="submit" id="submit-amap-import" data-t="amapLoad">ค้นหาหมุด</button>
+      </div>
+    </form>
+    <p class="amap-import-status" id="amap-import-status" role="status"></p>
+    <ul class="amap-import-results" id="amap-import-results"></ul>
+    <div id="amap-import-manual" hidden>
+      <label for="amap-import-position" data-t="amapPosition">พิกัดจาก Amap (ลองจิจูด, ละติจูด)</label>
+      <div class="amap-import-controls">
+        <input id="amap-import-position" type="text" placeholder="118.786561,32.061456" inputmode="text" autocomplete="off">
+        <button class="text-button" id="apply-amap-position" type="button" data-t="amapUsePosition">ใช้พิกัด</button>
+      </div>
+    </div>
+    <a class="text-button amap-original" id="amap-import-source" target="_blank" rel="noopener" data-t="amapOriginal" hidden>เปิดลิงก์เดิมใน Amap</a>
+  </dialog>
+
+  <dialog id="save-dialog" class="save-dialog" aria-labelledby="save-heading">
+    <form id="save-form">
+      <h2 id="save-heading"></h2>
+      <p id="save-place-name" class="save-place-name"></p>
+      <fieldset id="save-choices">
+        <legend data-t="chooseLists">เลือกได้หลายรายการ</legend>
+        <div id="save-list-choices"></div>
+      </fieldset>
+      <button class="text-button" id="inline-new-list" type="button" data-t="createList">สร้างรายการ</button>
+      <div class="new-list-field" id="new-list-field" hidden>
+        <label for="new-list-name" data-t="listName">ชื่อรายการ</label>
+        <input id="new-list-name" type="text" maxlength="60" autocomplete="off">
+      </div>
+      <div class="save-actions">
+        <button class="text-button" id="cancel-save" type="button" data-t="cancel">ยกเลิก</button>
+        <button class="primary-button" type="submit" data-t="saveChanges">บันทึก</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
